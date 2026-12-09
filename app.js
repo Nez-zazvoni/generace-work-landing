@@ -64,9 +64,17 @@
 
   // Form
   const form = document.getElementById('contactForm');
+  const formLoadedAt = Date.now();
   if (form) {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      // Antispam: honeypot vyplněný robotem nebo odeslání dřív než za 20 s po načtení => tiše zahodit
+      const trap = form.querySelector('input[name="_gotcha"]');
+      if ((trap && trap.value) || Date.now() - formLoadedAt < 20000) {
+        if (trap && trap.value) { form.innerHTML = '<p style="padding:32px 12px;text-align:center">Děkujeme!</p>'; }
+        else { alert('Prosím chvíli počkejte a zkuste odeslat znovu.'); }
+        return;
+      }
       const btn = form.querySelector('button[type="submit"]');
       const orig = btn.innerHTML;
       btn.innerHTML = 'Odesílám…';
@@ -79,7 +87,7 @@
         } else throw new Error();
       } catch {
         btn.innerHTML = orig; btn.disabled = false;
-        alert('Něco se nepodařilo. Napište nám prosím přímo na info@nezzazvoni.cz.');
+        alert('Něco se nepodařilo. Napište nám prosím přímo na vancurova@nezzazvoni.cz.');
       }
     });
   }

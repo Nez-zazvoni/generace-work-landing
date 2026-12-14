@@ -5,7 +5,7 @@ One-page landing pro **generace.work** — sub-brand Než zazvoní pro firemní 
 ## Stack
 - Pure HTML + CSS + Vanilla JS (žádné build tooling, žádné dependencies)
 - Google Fonts: Gabarito + Sanchez
-- Formspree.io kontaktní formulář
+- Kontaktní formulář: vlastní serverová funkce `api/contact.js` (Vercel) + Cloudflare Turnstile + odesílání přes Resend
 - Static hosting přes Vercel
 
 ## Lokální vývoj
@@ -30,7 +30,9 @@ vercel --prod
 - Sub-brand vůči Než zazvoni, s.r.o. (IČO 03741561)
 
 ## Form
-Formspree endpoint `mnjlywbe` — odesílá na `info@nezzazvoni.cz`. Free tier 50 odeslání/měsíc.
+Formulář odesílá na `/api/contact` (`api/contact.js`). Antispam: skryté pole, minimální čas 20 s, Cloudflare Turnstile. E-mail odchází přes Resend.
+
+Proměnné prostředí ve Vercelu: `RESEND_API_KEY`, `TURNSTILE_SECRET`, `MAIL_FROM` (z ověřené domény v Resendu), `MAIL_TO` (výchozí `vancurova@nezzazvoni.cz`). V `index.html` je veřejný site key Turnstile v `data-sitekey` (nyní zástupný `TURNSTILE_SITE_KEY`).
 
 ## Domain
 `generace.work` (custom doména přes Vercel)

@@ -68,25 +68,24 @@
   if (form) {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      // Antispam: honeypot vyplněný robotem nebo odeslání dřív než za 20 s po načtení => tiše zahodit
       const trap = form.querySelector('input[name="_gotcha"]');
-      if ((trap && trap.value) || Date.now() - formLoadedAt < 20000) {
-        if (trap && trap.value) { form.innerHTML = '<p style="padding:32px 12px;text-align:center">Děkujeme!</p>'; }
-        else { alert('Prosím chvíli počkejte a zkuste odeslat znovu.'); }
-        return;
-      }
+      if (trap && trap.value) { form.innerHTML = '<p style="padding:32px 12px;text-align:center">Děkujeme!</p>'; return; }
+      if (Date.now() - formLoadedAt < 20000) { alert('Prosím chvíli počkejte a zkuste odeslat znovu.'); return; }
       const btn = form.querySelector('button[type="submit"]');
       const orig = btn.innerHTML;
       btn.innerHTML = 'Odesílám…';
       btn.disabled = true;
       try {
         const fd = new FormData(form);
-        const r = await fetch(form.action, { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } });
+        const data = { _t: formLoadedAt, interest: fd.getAll('interest') };
+        fd.forEach((v, k) => { if (k !== 'interest') data[k] = v; });
+        const r = await fetch(form.action, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' } });
         if (r.ok) {
-          form.innerHTML = '<div style="padding:32px 12px;text-align:center"><h3 style="font-size:1.5rem;margin-bottom:10px;font-weight:800;letter-spacing:-.01em">Děkujeme!</h3><p style="color:var(--ink-60);line-height:1.6">Zpráva dorazila. Ozveme se do 24 hodin pracovních dní.</p></div>';
+          form.innerHTML = '<div style="padding:32px 12px;text-align:center"><h3 style="font-size:1.5rem;margin-bottom:10px;font-weight:800;letter-spacing:-.01em">Děkujeme!</h3><p style="color:var(--ink-60);line-height:1.6">Zpráva dorazila. Ozveme se do 24 hodin v pracovních dnech.</p></div>';
         } else throw new Error();
       } catch {
         btn.innerHTML = orig; btn.disabled = false;
+        if (window.turnstile) { try { window.turnstile.reset(); } catch (_) {} }
         alert('Něco se nepodařilo. Napište nám prosím přímo na vancurova@nezzazvoni.cz.');
       }
     });

@@ -1008,6 +1008,7 @@ a { color: inherit; text-decoration: none; }
 .tweaks__seg button.is-active { background: var(--navy); color: var(--white); }
 
 </style>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
 
@@ -1454,7 +1455,7 @@ a { color: inherit; text-decoration: none; }
       </ul>
     </div>
 
-    <form class="contact__form" id="contactForm" action="https://formspree.io/f/mnjlywbe" method="POST" novalidate>
+    <form class="contact__form" id="contactForm" action="/api/contact" method="POST" novalidate>
       <div class="hp-field" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">
         <label>Nevyplňujte toto pole <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" /></label>
       </div>
@@ -1488,6 +1489,7 @@ a { color: inherit; text-decoration: none; }
         <label for="message">Krátký kontext</label>
         <textarea id="message" name="message" rows="4" placeholder="V čem řešíte největší tlak – nábor, retence, employer branding…"></textarea>
       </div>
+      <div class="cf-turnstile" data-sitekey="TURNSTILE_SITE_KEY" data-language="cs"></div>
       <button type="submit" class="btn btn--primary btn--block">
         Odeslat poptávku
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
@@ -1600,21 +1602,28 @@ a { color: inherit; text-decoration: none; }
 
   // Form
   const form = document.getElementById('contactForm');
+  const formLoadedAt = Date.now();
   if (form) {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const trap = form.querySelector('input[name="_gotcha"]');
+      if (trap && trap.value) { form.innerHTML = '<p style="padding:32px 12px;text-align:center">Děkujeme!</p>'; return; }
+      if (Date.now() - formLoadedAt < 20000) { alert('Prosím chvíli počkejte a zkuste odeslat znovu.'); return; }
       const btn = form.querySelector('button[type="submit"]');
       const orig = btn.innerHTML;
       btn.innerHTML = 'Odesílám…';
       btn.disabled = true;
       try {
         const fd = new FormData(form);
-        const r = await fetch(form.action, { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } });
+        const data = { _t: formLoadedAt, interest: fd.getAll('interest') };
+        fd.forEach((v, k) => { if (k !== 'interest') data[k] = v; });
+        const r = await fetch(form.action, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' } });
         if (r.ok) {
           form.innerHTML = '<div style="padding:32px 12px;text-align:center"><h3 style="font-size:1.5rem;margin-bottom:10px;font-weight:800;letter-spacing:-.01em">Děkujeme!</h3><p style="color:var(--ink-60);line-height:1.6">Zpráva dorazila. Ozveme se do 24 hodin v pracovních dnech.</p></div>';
         } else throw new Error();
       } catch {
         btn.innerHTML = orig; btn.disabled = false;
+        if (window.turnstile) { try { window.turnstile.reset(); } catch (_) {} }
         alert('Něco se nepodařilo. Napište nám prosím přímo na vancurova@nezzazvoni.cz.');
       }
     });
